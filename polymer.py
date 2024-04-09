@@ -12,7 +12,7 @@ box_factor = 1.1
 n_poly = 6
 poly_sizes = [24, 24, 36, 36, 48, 48]
 ntype_bonds = 2
-ntype_angles = 2
+ntype_angles = 1
 
 interactions = \
     """
@@ -73,8 +73,7 @@ def place_polymer_in_sphere(radius, num_atoms):
     while np.linalg.norm(telo1_pos - telo2_pos) < radius:
         telo2_pos = random_point_on_sphere(radius)
 
-    polymer_positions = interpolate_points(telo1_pos, telo2_pos, num_atoms - 2)
-    polymer_positions = np.vstack([telo1_pos, polymer_positions, telo2_pos])
+    polymer_positions = interpolate_points(telo1_pos, telo2_pos, num_atoms)
     return polymer_positions
 
 
@@ -133,8 +132,9 @@ if __name__ == "__main__":
 
     atoms_positions = []
     for size in poly_sizes:
-        positions = place_polymer_in_sphere(radius - 0.5, size)
+        positions = place_polymer_in_sphere(radius - 0.2, size)
         atoms_positions.extend(positions)
+    atoms_positions = np.array(atoms_positions)
     # plot_polymer(atoms_positions, poly_sizes, radius)
 
     atoms_positions = np.array(atoms_positions)
@@ -235,8 +235,8 @@ if __name__ == "__main__":
         f.close()
 
     seeds = ""
-    for i in range(1, 11):
-        seeds += f"""variable seed{i} equal floor(random(1,10000,${'{seedone}'}))\n"""
+    for i in range(1, 101):
+        seeds += f"""variable seed{i} equal floor(random(1,10000,${'{seed0}'}))\n"""
 
     with open(variable_file, 'a') as f:
         f.write("\n")
