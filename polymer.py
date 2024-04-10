@@ -1,6 +1,7 @@
 import random
 import numpy as np
 import plotly.graph_objects as go
+import writer
 
 pi = np.pi
 seed = 42
@@ -13,42 +14,6 @@ n_poly = 6
 poly_sizes = [24, 24, 36, 36, 48, 48]
 ntype_bonds = 2
 ntype_angles = 1
-
-interactions = \
-    """
-### Define harmonic spring potential 
-# bond interaction between pair of atoms (spring)
-# bonds type 1 : between atoms of a chromosome
-# bonds type 2 : between atoms of homologous chromosomes pioneer bead (broken beads)
-
-
-# bond type | K(energy/distance^2) | distance (equilibrium bond length) (bond intra chromosomes)
-bond_style harmonic
-bond_coeff 1 100.0 1.0
-bond_coeff 2 50.0 1.0
-
-### Define Lennard-Jones force
-pair_style lj/cut 1.1225
-pair_modify shift yes
-pair_coeff * * 1.0 1.0 1.1225
-special_bonds lj 0.0 1.0 1.0
-
-### Define harmonic angle potential
-angle_style harmonic
-angle_coeff 1 5.0 160.0
-"""
-
-variables = \
-    f"""
-# parameters 
-variable N_atoms equal  {400} #Number of atoms
-variable R_nuc equal  {radius} #Nuclear radius
-variable RTM_mag equal  7.5 #Rapid Telomere Movement force magnitude
-variable Nloops equal  1000 #Number of iterations of the loop
-variable Loop_size equal  2000 #RTM persistence time
-variable Dump_every equal  1000 #Every Dump_every write the visualisation file
-variable Grav equal 0.0
-"""
 
 
 def random_point_on_sphere(radius):
@@ -164,44 +129,14 @@ if __name__ == "__main__":
             a_counter += 1
 
     init_file = './lammps/polymer.txt'
-    with open(init_file, 'w') as f:
-        f.write("\n")
-        f.write("%8i     atoms\n" % sum(poly_sizes))
-        f.write("%8i     bonds\n" % n_bonds)
-        f.write("%8i     angles\n" % n_angles)
-        f.write("%8i     dihedrals\n" % 0)
+    atoms, bonds, angles = [], [], []
+    for i, (pos, id_, type_, mol) in enumerate(zip(atoms_positions, atoms_id, atoms_typeid, atoms_molecules)):
+        atoms.append("%8i %8i %8i %8.3f %8.3f %8.3f\n" % (id_, mol, type_, pos[0], pos[1], pos[2]))
+    for i, bond in enumerate(bonds_groups):
+        bonds.append("%8i %8i %8i %8i\n" % (i + 1, 1, bond[0], bond[1]))
+    for i, angle in enumerate(angles_groups):
+        angles.append("%8i %8i %8i %8i %8i\n" % (i + 1, 1, angle[0], angle[1], angle[2]))
 
-        f.write("""
-                 %i     atom types
-                 %i     bond types
-                 %i     angle types
-                 0     dihedral types""" % (ntype_atoms, ntype_bonds, ntype_angles))
-
-        f.write("""         
-            %8.1f   %8.1f xlo xhi         
-            %8.1f   %8.1f ylo yhi
-            %8.1f   %8.1f zlo zhi""" % (-radius * box_factor, radius * box_factor,
-                                        -radius * box_factor, radius * box_factor,
-                                        -radius * box_factor, radius * box_factor))
-
-        f.write("\nMasses\n\n")
-        masses = {"%i" % i: 1 for i in range(1, ntype_atoms + 1)}
-        f.write("\n".join(["         %i          %.2f" % (i, masses["%i" % i]) for i in range(1, ntype_atoms + 1)]))
-
-        atoms, bonds, angles = [], [], []
-        for i, (pos, id_, type_, mol) in enumerate(zip(atoms_positions, atoms_id, atoms_typeid, atoms_molecules)):
-            atoms.append("%8i %8i %8i %8.3f %8.3f %8.3f\n" % (id_, mol, type_, pos[0], pos[1], pos[2]))
-        for i, bond in enumerate(bonds_groups):
-            bonds.append("%8i %8i %8i %8i\n" % (i + 1, 1, bond[0], bond[1]))
-        for i, angle in enumerate(angles_groups):
-            angles.append("%8i %8i %8i %8i %8i\n" % (i + 1, 1, angle[0], angle[1], angle[2]))
-
-        f.write("\nAtoms\n\n%s\n" % ("".join(atoms)))
-        f.write("Bonds\n\n%s\n" % ("".join(bonds)))
-        f.write("Angles\n\n%s\n" % ("".join(angles)))
-        f.close()
-
-    variable_file = './lammps/variables.txt'
     telo, cen, nottelo, middles = [[] for _ in range(4)]
     for s, e in zip(start_indices, end_indices):
         telo.append(s)
@@ -228,22 +163,12 @@ if __name__ == "__main__":
         groups += f"group poly{ii_p + 1}end1 id {start_indices[ii_p]}\n"
         groups += f"group poly{ii_p + 1}end2 id {end_indices[ii_p]}\n"
 
-    with open(variable_file, 'w') as f:
-        f.write(variables)
-        f.write("\n")
-        f.write(groups)
-        f.close()
-
-    seeds = ""
-    for i in range(1, 101):
-        seeds += f"""variable seed{i} equal floor(random(1,10000,${'{seed0}'}))\n"""
-
-    with open(variable_file, 'a') as f:
-        f.write("\n")
-        f.write(seeds)
-        f.close()
-
+    variable_file = './lammps/variables.txt'
     interact_file = './lammps/interact.txt'
-    with open(interact_file, 'w') as f:
-        f.write(interactions)
-        f.close()
+    config_file = './lammps/polymer.txt'
+    calib_file = './lammps/calib.in'
+    writer.write_variables(variable_file, sum(poly_sizes), radius, 100, groups)
+    writer.write_interactions(interact_file)
+    writer.write_config(config_file, box_factor, radius, poly_sizes, n_bonds,
+                        n_angles, ntype_atoms, ntype_bonds, ntype_angles, atoms, bonds, angles)
+    writer.write_calib(calib_file)
