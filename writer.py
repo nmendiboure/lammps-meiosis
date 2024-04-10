@@ -53,32 +53,31 @@ variable Grav equal 0.0
         f.close()
 
 
-def write_calib(path):
+def write_calib(path, seed0, simname, config, variables, interactions):
     calib = \
-        """
+        f"""
 ### Initialization
 #### initial conditions
 
 variable pname string "polymer" # prefix name pf simulation
-variable init index ${pname}.txt #
-variable seed0 equal 1999
-variable simname index ${pname}_${seed0} # give a random identifier to the simulation's name
+variable init index {config} # initial configuration of polymers
+variable seed0 equal {seed0} # random seed
+variable simname index {simname} # give a random identifier to the simulation's name
 
 # clear
-shell test -e log.${simname}.txt && rm log.${simname}.txt
-shell test -e log.lammps && rm log.lammps
-shell test -e ${pname}.eq && rm ${pname}.eq
-shell test -e ${pname}.traj.cfg && rm ${pname}.traj.cfg
+shell test -e log.calib.{simname}.lammps && rm log.calib.{simname}.lammps
+shell test -e {simname}.eq && rm {simname}.eq
+shell test -e calib.{simname}.traj.cfg && rm calib.{simname}.traj.cfg
 
 lattice fcc 4 # face-centered cubic lattice with a lattice constant=4, correspond to x=y=z=1
 boundary	f f f  # box fixed (f) in all three directions
 atom_style	molecular # system of individual molecules
 units       lj
-log 		log.${simname}.txt # close the current LAMMPS log file, open the new file named ...txt
-read_data	${init} extra/special/per/atom 100 extra/bond/per/atom 1000  # read data file fname
+log 		log.calib.{simname}.lammps # close the current LAMMPS log file, open the new file named ...txt
+read_data	{config} extra/special/per/atom 100 extra/bond/per/atom 1000  # read data file fname
 
 # import variables and groups
-include variables.txt
+include {variables}
 
 neighbor 5 bin #cutoff = 5 futher than LJ cutoff (1.1224620483+5)
 neigh_modify every 2 delay 10 check yes page 100000 #update neighbor list every 2 timespace, delay = minimum amount of time before rebuilt neighbor list (delay building neighbor lists until this many steps since last build)
@@ -90,7 +89,7 @@ comm_modify cutoff 6.5 #specify how the simulation domain is decomposed across m
 
 
 # import defined interactions (bonds, pairs, angles):
-include interact.txt
+include {interactions}
 
 compute csym all centro/atom fcc
 #compute local symmetry parameter for each atom
@@ -113,7 +112,7 @@ thermo          100000
 timestep	0.01
 
 # File with atom positions
-dump 1111 all custom ${Dump_every} ${pname}.traj.cfg id mass type x y z mol
+dump 1111 all custom ${{Dump_every}} calib.{simname}.traj.cfg id mass type x y z mol
 dump_modify 1111 append yes
 
 #########################################
@@ -122,16 +121,16 @@ dump_modify 1111 append yes
 
 # specify initial velocities of beads
 # create : initial velocities randomly generated based on a specified temperature (1.0) and a random seed
-velocity 	nottelo create 1.0 ${seed1}
+velocity 	nottelo create 1.0 ${{seed1}}
 
 ## Step 1:
 # At this stage, the maximum distance each node can move in a single timestep is capped to 1/10 the size of the node.
 # Apply Langevin dynamics to all atoms to simulate thermal motion.
 # "fix 1" is the identifier for this fix.
-# Langevin parameters: (1.0 = damping time, 1.0 = initial temperature, 0.1 = final temperature, ${seed} = random seed).
+# Langevin parameters: (1.0 = damping time, 1.0 = initial temperature, 0.1 = final temperature, ${{seed}} = random seed).
 # "gjf" Gaussian jitter used to generate random numbers for Langevin forces.
-fix     tempa nottelo langevin 1.0 1.0 0.1 ${seed2} gjf no
-fix     temp telo langevin 1.0 1.0 .1 ${seed3} gjf no
+fix     tempa nottelo langevin 1.0 1.0 0.1 ${{seed2}} gjf no
+fix     temp telo langevin 1.0 1.0 .1 ${{seed3}} gjf no
 
 # ###############
 ### Step 1 ###
@@ -140,7 +139,7 @@ fix     temp telo langevin 1.0 1.0 .1 ${seed3} gjf no
 # to equilibriate wall effect
 # need to fix at the beginning a very strong interaction between telo/wall
 # with strong attraction (lj epsilon) and low repulsion (lj sigma)
-region mySphere sphere 0.0 0.0 0.0 ${R_nuc} side in
+region mySphere sphere 0.0 0.0 0.0 ${{R_nuc}} side in
 fix wall1 nottelo wall/region mySphere lj126  1.0 0.5 1.1224
 fix wall2 telo wall/region mySphere  lj93  10e4 0.1 6
 # Perform constant NVE updates of position and velocity
@@ -156,17 +155,17 @@ unfix wall1
 unfix wall2
 fix		2 all nve/limit 0.0005
 # Define a spherical region representing the nucleus.
-# "fix wallsphere" confines all atoms within this sphere at the origin (0,0,0) with a radius of ${R_nuc}.
+# "fix wallsphere" confines all atoms within this sphere at the origin (0,0,0) with a radius of ${{R_nuc}}.
 # "indent" represents the strength of the interaction with the wall (repulsion).
 # "side in" specifies that the wall is inside the simulation box, confining atoms within the sphere.
-fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${R_nuc} side in
+fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
 
 # Add Constrain algorithm for telomeres : nve/manifold/rattle Velocity-Verlet
 # keep ends of chromosomes confined to the nuclear surface
 # apply to atoms that are located on the surface of sphere with radius R_nuc
 # 100 : maximum number of iterations that will be used by constraint algorithm  to enforce constraints on the bond lengths between atoms
 # 1e-4 : tolerance to which Newton iteration must converge
-fix     step telo nve/manifold/rattle 1e-4 100 sphere ${R_nuc}
+fix     step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
 fix		2 nottelo nve/limit 0.005
 run     50000
 
@@ -180,7 +179,7 @@ run     1000000
 
 # Write a restart file to save the equilibrated state of the system.
 # The filename includes "_after_eq" as part of the name.
-write_restart ${pname}.eq
+write_restart {simname}.eq
     """
 
     with open(path, 'w') as f:

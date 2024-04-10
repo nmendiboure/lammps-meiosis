@@ -1,10 +1,12 @@
 import random
 import numpy as np
 import plotly.graph_objects as go
+from os.path import join
+
 import writer
 
 pi = np.pi
-seed = 42
+seed = 1999
 np.random.seed(seed)
 random.seed(seed)
 
@@ -12,8 +14,14 @@ radius = 12.0
 box_factor = 1.1
 n_poly = 6
 poly_sizes = [24, 24, 36, 36, 48, 48]
+n_atoms = sum(poly_sizes)
+n_bonds = sum(poly_sizes) - n_poly
+n_angles = sum(poly_sizes) - 2 * n_poly
+ntype_atoms = max(poly_sizes)
 ntype_bonds = 2
 ntype_angles = 1
+
+lmp_dir = './lammps'
 
 
 def random_point_on_sphere(radius):
@@ -91,10 +99,6 @@ def plot_polymer(polymer_positions, sizes, r):
 
 
 if __name__ == "__main__":
-    n_bonds = sum(poly_sizes) - n_poly
-    n_angles = sum(poly_sizes) - 2 * n_poly
-    ntype_atoms = max(poly_sizes)
-
     atoms_positions = []
     for size in poly_sizes:
         positions = place_polymer_in_sphere(radius - 0.2, size)
@@ -163,12 +167,12 @@ if __name__ == "__main__":
         groups += f"group poly{ii_p + 1}end1 id {start_indices[ii_p]}\n"
         groups += f"group poly{ii_p + 1}end2 id {end_indices[ii_p]}\n"
 
-    variable_file = './lammps/variables.txt'
-    interact_file = './lammps/interact.txt'
-    config_file = './lammps/polymer.txt'
-    calib_file = './lammps/calib.in'
-    writer.write_variables(variable_file, sum(poly_sizes), radius, 100, groups)
-    writer.write_interactions(interact_file)
-    writer.write_config(config_file, box_factor, radius, poly_sizes, n_bonds,
+    variable_file = 'variables.txt'
+    interact_file = 'interact.txt'
+    config_file = 'config.txt'
+    calib_file = 'calib.in'
+    writer.write_variables(join(lmp_dir, variable_file), sum(poly_sizes), radius, 10, groups)
+    writer.write_interactions(join(lmp_dir, interact_file))
+    writer.write_config(join(lmp_dir, config_file), box_factor, radius, poly_sizes, n_bonds,
                         n_angles, ntype_atoms, ntype_bonds, ntype_angles, atoms, bonds, angles)
-    writer.write_calib(calib_file)
+    writer.write_calib(join(lmp_dir, calib_file), seed, "meiosis", config_file, variable_file, interact_file)
