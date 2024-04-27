@@ -46,20 +46,20 @@ def compute_rtm(n_chr: int, mag: int | float, prob: int | float):
             dir_normalized = dir_vector / norm_factor
             force = mag * dir_normalized
 
-            L.fix(f"freeze{fixid} poly1end1 addforce {force[0]} {force[1]} {force[2]}")
+            L.fix(f"freeze{fixid} poly{poly}end{end} addforce {force[0]} {force[1]} {force[2]}")
             end += 1
             fixid += 1
         poly += 1
 
 
 if __name__ == "__main__":
-    pioneer_proba = 0.85
-    zipping_proba = 0.95
+    kon = 0.85
+    koff = 0.0000125
     rtm_proba = 0.25
     rtm_mag = 7.5
     n_loops = 2000
     loop_size = 2000
-    dump_every = 500
+    dump_every = 2000
     simname = "meiosis"
 
     """    
@@ -136,15 +136,15 @@ if __name__ == "__main__":
         i = 1
         while i <= polysize:
             if i == 2:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {pioneer_proba} {random.randint(1, 10000)}")
+                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
             elif i % inc == 0:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {pioneer_proba} {random.randint(1, 10000)}")
+                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
             elif i == polysize - 1:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {pioneer_proba} {random.randint(1, 10000)}")
+                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
                 break
             i += 1
 
-    L.fix(f"120 all bond/break 10 2 .1 prob .0000125 {seed0}")
+    L.fix(f"120 all bond/break 10 2 .1 prob {koff} {seed0}")
     L.fix("130 telo gravity ${Grav} spherical 0.0 -180")
     L.fix("140 telo viscous 25")
 
