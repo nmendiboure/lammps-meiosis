@@ -12,8 +12,8 @@ random.seed(seed)
 
 radius = 12.0
 box_factor = 1.1
-n_poly = 6
-poly_sizes = [24, 24, 36, 36, 48, 48]
+n_poly = 4
+poly_sizes = [40, 40, 50, 50]
 n_atoms = sum(poly_sizes)
 n_bonds = sum(poly_sizes) - n_poly
 n_angles = sum(poly_sizes) - 2 * n_poly
