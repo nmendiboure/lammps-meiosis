@@ -20,7 +20,7 @@ special_bonds lj 0.0 1.0 1.0
 
 ### Define harmonic angle potential
 angle_style harmonic
-angle_coeff 1 5.0 160.0
+angle_coeff 1 5.0 180.0
     """
 
     with open(path, 'w') as f:

@@ -59,7 +59,7 @@ if __name__ == "__main__":
     rtm_mag = 7.5
     n_loops = 2000
     loop_size = 2000
-    dump_every = 2000
+    dump_every = 200
     simname = "meiosis"
 
     """    
