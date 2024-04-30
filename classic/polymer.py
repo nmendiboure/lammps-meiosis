@@ -21,7 +21,7 @@ ntype_atoms = max(poly_sizes)
 ntype_bonds = 2
 ntype_angles = 1
 
-lmp_dir = './lammps'
+lmp_dir = 'lammps'
 
 
 def random_point_on_sphere(radius):
