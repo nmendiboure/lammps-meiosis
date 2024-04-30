@@ -53,7 +53,10 @@ def compute_rtm(n_chr: int, mag: int | float, prob: int | float):
 
 
 if __name__ == "__main__":
-    kon = 0.85
+    kon1 = 0.85
+    kon2 = 0.01
+    rmin1 = 1
+    rmin2 = 1
     koff = 0.0000125
     rtm_proba = 0.25
     rtm_mag = 7.5
@@ -129,19 +132,16 @@ if __name__ == "__main__":
     ########################
     """
 
-    inc = 5  # increment
+    kon1_idx_inc = 5
     n_pairs = n_poly // 2
     for p in range(1, n_pairs + 1):
         polysize = poly_sizes[(p-1)*2]
         i = 1
         while i <= polysize:
-            if i == 2:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
-            elif i % inc == 0:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
-            elif i == polysize - 1:
-                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 2 prob {kon} {random.randint(1, 10000)}")
-                break
+            if i % kon1_idx_inc == 0:
+                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} {rmin1} 2 prob {kon1} {random.randint(1, 10000)}")
+            else:
+                L.fix(f"{p}00{i} Pair{p} bond/create 10 {i} {i} 1 {rmin2} prob {kon2} {random.randint(1, 10000)}")
             i += 1
 
     L.fix(f"120 all bond/break 10 2 .1 prob {koff} {seed0}")
