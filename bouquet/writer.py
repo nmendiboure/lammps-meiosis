@@ -176,7 +176,20 @@ run     50000
 ###############
 unfix   2
 fix		2 nottelo nve/limit 10
-run     1000000
+run     500000
+
+
+###############
+### Step 4 ###
+###############
+# remove the pole body that constrains the telomeres in a 
+# bouquet configuration
+
+unfix   2
+fix		2 nottelo nve/limit 0.5
+delete_bonds all bond 3 remove
+delete_atoms group pole
+run     10000
 
 
 # Write a restart file to save the equilibrated state of the system.
