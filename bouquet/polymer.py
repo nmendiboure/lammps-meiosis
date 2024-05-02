@@ -41,7 +41,7 @@ def random_point_inside_sphere(radius):
     u = np.random.random()
     theta = np.random.uniform(0, 2 * np.pi)
     phi = np.random.uniform(0, np.pi)
-    r = radius/3 * u
+    r = radius * u
     x = r * np.sin(phi) * np.cos(theta)
     y = r * np.sin(phi) * np.sin(theta)
     z = r * np.cos(phi)
@@ -53,16 +53,23 @@ def interpolate_points(start, end, num_points):
     distances = np.linspace(0, np.linalg.norm(vect), num_points)
     return np.array([start + distance * unit_vect for distance in distances])
 
+
 def place_folded_polymer_in_sphere(radius, num_atoms):
     centromere = random_point_inside_sphere(radius)
     telo1_pos = random_point_on_cap_sphere(radius)
     telo2_pos = random_point_on_cap_sphere(radius)
 
-    first_half = interpolate_points(centromere, telo1_pos, num_atoms // 2)
-    second_half = interpolate_points(centromere, telo2_pos, num_atoms // 2)
+    if num_atoms % 2 == 0:
+        first_half = interpolate_points(telo1_pos, centromere, (num_atoms // 2 + 1))
+        second_half = interpolate_points(centromere, telo2_pos, (num_atoms // 2))
+        polymer_positions = np.concatenate((first_half[:-1], second_half[:]))
+    else:
+        first_half = interpolate_points(telo1_pos, centromere, (num_atoms // 2 + 1))
+        second_half = interpolate_points(centromere, telo2_pos, (num_atoms // 2 + 1))
+        polymer_positions = np.concatenate((first_half[:-1], second_half))
 
-    polymer_positions = np.concatenate((first_half[::-1], second_half[:]))
     return polymer_positions
+
 
 def plot_polymer(polymer_positions, sizes, r):
     fig = go.Figure()
@@ -118,7 +125,7 @@ if __name__ == "__main__":
         positions = place_folded_polymer_in_sphere(radius - 0.2, size)
         atoms_positions.extend(positions)
     atoms_positions = np.array(atoms_positions)
-    plot_polymer(atoms_positions, poly_sizes, radius)
+    # plot_polymer(atoms_positions, poly_sizes, radius)
 
     atoms_positions = np.array(atoms_positions)
     atoms_id = list(range(1, sum(poly_sizes) + 1))
@@ -146,12 +153,33 @@ if __name__ == "__main__":
             angles_groups[a_counter] = [start + a, start + a + 1, start + a + 2]
             a_counter += 1
 
+    # Adding SPB like particle that will be bonded to the telomeres with 'fictive spring'
+    spb_pos = [0, 0, radius]
+    spb_id = sum(poly_sizes) + 1
+    atoms_positions = np.vstack((atoms_positions, spb_pos))
+    n_atoms += 1
+    ntype_atoms += 1
+    ntype_bonds += 1
+    additional_pole_bonds = 2 * n_poly
+    n_bonds += additional_pole_bonds
+    atoms_id.append(spb_id)
+    atoms_molecules.append(n_poly + 1)
+    atoms_typeid.append(ntype_atoms)
+
+    for s, e in zip(start_indices, end_indices):
+        bonds_groups = np.vstack((bonds_groups, [s, spb_id]))
+        bonds_groups = np.vstack((bonds_groups, [e, spb_id]))
+
+
     init_file = './lammps/polymer.txt'
     atoms, bonds, angles = [], [], []
     for i, (pos, id_, type_, mol) in enumerate(zip(atoms_positions, atoms_id, atoms_typeid, atoms_molecules)):
         atoms.append("%8i %8i %8i %8.3f %8.3f %8.3f\n" % (id_, mol, type_, pos[0], pos[1], pos[2]))
     for i, bond in enumerate(bonds_groups):
-        bonds.append("%8i %8i %8i %8i\n" % (i + 1, 1, bond[0], bond[1]))
+        if i < (n_bonds - additional_pole_bonds):
+            bonds.append("%8i %8i %8i %8i\n" % (i + 1, 1, bond[0], bond[1]))
+        else:
+            bonds.append("%8i %8i %8i %8i\n" % (i + 1, 3, bond[0], bond[1]))
     for i, angle in enumerate(angles_groups):
         angles.append("%8i %8i %8i %8i %8i\n" % (i + 1, 1, angle[0], angle[1], angle[2]))
 
@@ -164,10 +192,12 @@ if __name__ == "__main__":
         middles.append([s + (e - s) // 4, s + 3 * (e - s) // 4])
 
     groups = ""
+    groups += f"""group pole id {spb_id}\n"""
     groups += f"""group telo id {" ".join([f"{i}" for i in telo])}\n"""
     groups += f"""group cen id {" ".join([f"{i}" for i in cen])}\n"""
     groups += f"""group middle id {" ".join([f"{i[0]}:{i[1]}" for i in middles])}\n"""
     groups += f"""group nottelo id {" ".join([f"{i[0]}:{i[1]}" for i in nottelo])}\n"""
+    groups += f"""group allbutpole id {f"{atoms_id[0]}:{atoms_id[-2]}"}\n"""
 
     p = 0
     for i in range(0, n_poly, 2):
@@ -187,6 +217,6 @@ if __name__ == "__main__":
     calib_file = 'calib.in'
     writer.write_variables(join(lmp_dir, variable_file), sum(poly_sizes), radius, 10, groups)
     writer.write_interactions(join(lmp_dir, interact_file))
-    writer.write_config(join(lmp_dir, config_file), box_factor, radius, poly_sizes, n_bonds,
+    writer.write_config(join(lmp_dir, config_file), box_factor, radius, poly_sizes, n_atoms, n_bonds,
                         n_angles, ntype_atoms, ntype_bonds, ntype_angles, atoms, bonds, angles)
     writer.write_calib(join(lmp_dir, calib_file), seed, "meiosis", config_file, variable_file, interact_file)

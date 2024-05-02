@@ -5,12 +5,14 @@ def write_interactions(path):
 # bond interaction between pair of atoms (spring)
 # bonds type 1 : between atoms of a chromosome
 # bonds type 2 : between atoms of homologous chromosomes pioneer bead (broken beads)
+# bonds type 3 : between telomeres and a pole (during calibration)
 
 
 # bond type | K(energy/distance^2) | distance (equilibrium bond length) (bond intra chromosomes)
 bond_style harmonic
 bond_coeff 1 100.0 1.0
 bond_coeff 2 50.0 1.0
+bond_coeff 3 50.0 1.0
 
 ### Define Lennard-Jones force
 pair_style lj/cut 1.1225
@@ -144,7 +146,7 @@ fix wall1 nottelo wall/region mySphere lj126  1.0 0.5 1.1224
 fix wall2 telo wall/region mySphere  lj93  10e4 0.1 6
 # Perform constant NVE updates of position and velocity
 # 0.0005 : maximum distance atom can move in 1 timestep
-fix		2 all nve/limit 0.0005
+fix		2 allbutpole nve/limit 0.0005
 run     100000
 
 ###############
@@ -188,13 +190,13 @@ write_restart {simname}.eq
 
 
 def write_config(
-        path, box_factor, radius, poly_sizes, n_bonds, n_angles,
+        path, box_factor, radius, poly_sizes, n_atoms, n_bonds, n_angles,
         ntype_atoms, ntype_bonds, ntype_angles, atoms, bonds, angles
 ):
 
     with open(path, 'w') as f:
         f.write("\n")
-        f.write("%8i     atoms\n" % sum(poly_sizes))
+        f.write("%8i     atoms\n" % n_atoms)
         f.write("%8i     bonds\n" % n_bonds)
         f.write("%8i     angles\n" % n_angles)
         f.write("%8i     dihedrals\n" % 0)
