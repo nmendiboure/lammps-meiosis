@@ -1,3 +1,4 @@
+import os
 import random
 import numpy as np
 import plotly.graph_objects as go
@@ -22,6 +23,9 @@ ntype_bonds = 2
 ntype_angles = 1
 
 lmp_dir = 'lammps'
+if not os.path.exists(lmp_dir):
+    os.makedirs(lmp_dir)
+
 
 
 def random_point_on_sphere(radius):
