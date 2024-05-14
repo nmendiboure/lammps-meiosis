@@ -169,14 +169,22 @@ fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
 # 1e-4 : tolerance to which Newton iteration must converge
 fix     step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
 fix		2 nottelo nve/limit 0.005
-run     50000
+run     100000
 
 ###############
 ### Step 3 ###
 ###############
 unfix   2
+fix		2 nottelo nve/limit 0.5
+run     200000
+
+
+###############
+### Step 4 ###
+###############
+unfix   2
 fix		2 nottelo nve/limit 10
-run     500000
+run     400000
 
 
 ###############
