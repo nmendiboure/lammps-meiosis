@@ -40,6 +40,8 @@ def compute_rtm(n_chr: int, mag: int | float, prob: int | float):
             y = random.random()
             yy = 1 if y < prob else 0
             if yy == 0:
+                end += 1
+                fixid += 1
                 continue
             dir_vector = np.random.uniform(-1, 1, 3)
             norm_factor = np.linalg.norm(dir_vector)
