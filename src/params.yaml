@@ -19,6 +19,6 @@ rtm_proba: 0.25
 rtm_mag: 7.5
 n_loops: 2000
 loop_size: 2000
-dump_every: 200
+dump_every: 2000
 simname: "meiosis"
 mode: "bouquet"
