@@ -1,59 +1,12 @@
-def write_interactions(path):
-    interactions = \
-        """
-### Define harmonic spring potential 
-# bond interaction between pair of atoms (spring)
-# bonds type 1 : between atoms of a chromosome
-# bonds type 2 : between atoms of homologous chromosomes pioneer bead (broken beads)
-
-
-# bond type | K(energy/distance^2) | distance (equilibrium bond length) (bond intra chromosomes)
-bond_style harmonic
-bond_coeff 1 100.0 1.0
-bond_coeff 2 50.0 1.0
-
-### Define Lennard-Jones force
-pair_style lj/cut 1.1225
-pair_modify shift yes
-pair_coeff * * 1.0 1.0 1.1225
-special_bonds lj 0.0 1.0 1.0
-
-### Define harmonic angle potential
-angle_style harmonic
-angle_coeff 1 5.0 180.0
-    """
-
-    with open(path, 'w') as f:
-        f.write(interactions)
-
-
-def write_variables(path, n, r, s, groups):
-    variables = \
-        f"""
-# parameters 
-variable N_atoms equal  {n} #Number of atoms
-variable R_nuc equal  {r} #Nuclear radius
-variable RTM_mag equal  7.5 #Rapid Telomere Movement force magnitude
-variable Nloops equal  1000 #Number of iterations of the loop
-variable Loop_size equal  2000 #RTM persistence time
-variable Dump_every equal  1000 #Every Dump_every write the visualisation file
-variable Grav equal 0.0
-    """
-
-    seeds = ""
-    for i in range(1, s + 1):
-        seeds += f"""variable seed{i} equal floor(random(1,10000,${'{seed0}'}))\n"""
-
-    with open(path, 'w') as f:
-        f.write(variables)
-        f.write("\n")
-        f.write(groups)
-        f.write("\n")
-        f.write(seeds)
-        f.close()
-
-
-def write_calib(path, seed0, simname, config, variables, interactions):
+def write(
+        path,
+        mode,
+        seed0,
+        simname,
+        config,
+        variables,
+        interactions
+):
     calib = \
         f"""
 ### Initialization
@@ -144,7 +97,7 @@ fix wall1 nottelo wall/region mySphere lj126  1.0 0.5 1.1224
 fix wall2 telo wall/region mySphere  lj93  10e4 0.1 6
 # Perform constant NVE updates of position and velocity
 # 0.0005 : maximum distance atom can move in 1 timestep
-fix		2 all nve/limit 0.0005
+fix		2 allbutpole nve/limit 0.0005
 run     100000
 
 ###############
@@ -167,16 +120,42 @@ fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
 # 1e-4 : tolerance to which Newton iteration must converge
 fix     step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
 fix		2 nottelo nve/limit 0.005
-run     50000
+run     100000
 
 ###############
 ### Step 3 ###
 ###############
 unfix   2
+fix		2 nottelo nve/limit 0.5
+run     200000
+
+
+###############
+### Step 4 ###
+###############
+unfix   2
 fix		2 nottelo nve/limit 10
-run     1000000
+run     400000
+"""
 
+    if mode == "bouquet":
+        calib += \
+            f"""
+###############
+### Step 5 ###
+###############
+# remove the pole body that constrains the telomeres in a 
+# bouquet configuration
 
+unfix   2
+fix		2 nottelo nve/limit 0.5
+delete_bonds all bond 3 remove
+delete_atoms group pole
+run     10000
+"""
+
+    calib += \
+        f"""
 # Write a restart file to save the equilibrated state of the system.
 # The filename includes "_after_eq" as part of the name.
 write_restart {simname}.eq
@@ -184,39 +163,4 @@ write_restart {simname}.eq
 
     with open(path, 'w') as f:
         f.write(calib)
-        f.close()
-
-
-def write_config(
-        path, box_factor, radius, poly_sizes, n_bonds, n_angles,
-        ntype_atoms, ntype_bonds, ntype_angles, atoms, bonds, angles
-):
-
-    with open(path, 'w') as f:
-        f.write("\n")
-        f.write("%8i     atoms\n" % sum(poly_sizes))
-        f.write("%8i     bonds\n" % n_bonds)
-        f.write("%8i     angles\n" % n_angles)
-        f.write("%8i     dihedrals\n" % 0)
-
-        f.write("""
-                 %i     atom types
-                 %i     bond types
-                 %i     angle types
-                 0     dihedral types""" % (ntype_atoms, ntype_bonds, ntype_angles))
-
-        f.write("""         
-            %8.1f   %8.1f xlo xhi         
-            %8.1f   %8.1f ylo yhi
-            %8.1f   %8.1f zlo zhi""" % (-radius * box_factor, radius * box_factor,
-                                        -radius * box_factor, radius * box_factor,
-                                        -radius * box_factor, radius * box_factor))
-
-        f.write("\nMasses\n\n")
-        masses = {"%i" % i: 1 for i in range(1, ntype_atoms + 1)}
-        f.write("\n".join(["         %i          %.2f" % (i, masses["%i" % i]) for i in range(1, ntype_atoms + 1)]))
-
-        f.write("\nAtoms\n\n%s\n" % ("".join(atoms)))
-        f.write("Bonds\n\n%s\n" % ("".join(bonds)))
-        f.write("Angles\n\n%s\n" % ("".join(angles)))
         f.close()

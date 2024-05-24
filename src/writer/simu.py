@@ -1,0 +1,152 @@
+import os
+import random
+
+
+def write(
+        lmp_dir: str,
+        seed0: int,
+        simname: str,
+        variables: str,
+        n_poly: int,
+        poly_sizes: list,
+):
+    in_path = f"{lmp_dir}/lmp.in"
+    log_path = os.path.join(lmp_dir, f"log.full.{simname}.lammps")
+    cfg_path = os.path.join(lmp_dir, f"full.{simname}.traj.cfg")
+    blist_path = os.path.join(lmp_dir, "full_bonds_list.txt")
+
+    lmp = \
+        f"""
+
+########################
+#### INITIALIZATION ####
+########################
+
+# clear
+shell test -e {log_path} && rm {log_path}
+shell test -e {cfg_path} && rm {cfg_path}
+shell test -e {blist_path} && rm {blist_path}
+
+log {lmp_dir}/log.full.{simname}.lammps
+read_restart {lmp_dir}/{simname}.eq
+variable seed0 equal {seed0}
+variable simname index {simname}
+include {lmp_dir}/{variables}
+neighbor 5 bin
+neigh_modify every 2 delay 10 check yes page 100000
+comm_modify cutoff 6.5
+
+fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
+thermo_style custom step temp
+thermo 100000
+timestep 0.01
+velocity nottelo create 1.0 ${{seed3}}
+fix step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
+fix tempa nottelo langevin 1.0 1.0 .1 ${{seed2}} gjf no
+fix temp telo langevin 1.0 1.0 .1 ${{seed6}} gjf no
+fix 1 nottelo nve/limit .25
+
+########################
+####### COMPUTE ########
+########################
+
+compute csym all centro/atom fcc
+compute peratom all pe/atom
+compute blist all property/local btype batom1 batom2
+
+########################
+### PIONEER CONTACTS ###
+########################
+\n
+"""
+
+    kon1_idx_inc = 5
+    n_pairs = n_poly // 2
+    for p in range(1, n_pairs + 1):
+        polysize = poly_sizes[(p - 1) * 2]
+        i = 1
+        while i <= polysize:
+            if i % kon1_idx_inc == 0:
+                lmp += f"fix {p}00{i} Pair{p} bond/create 10 {i} {i} ${{R_min1}} 2 prob ${{kon1}} {random.randint(1, 10000)} \n"
+            else:
+                lmp += f"fix {p}00{i} Pair{p} bond/create 10 {i} {i} 1 ${{R_min2}} prob ${{kon2}} {random.randint(1, 10000)} \n"
+            i += 1
+
+    lmp += f"fix 120 all bond/break 10 2 .1 prob ${{koff}} {seed0}\n"
+    lmp += f"fix 130 telo gravity ${{Grav}} spherical 0.0 -180 \n"
+    lmp += f"fix 140 telo viscous 25 \n"
+
+    lmp += f"""
+
+########################
+####### DUMPING ########
+########################
+
+dump 9901 all local ${{Dump_every}} {blist_path} index c_blist[1] c_blist[2] c_blist[3]
+dump_modify 9901 append yes
+
+dump 9902 all custom ${{Dump_every}} {cfg_path} id mass type xs ys zs mol
+dump_modify 9902 append yes
+
+# initial run
+run 1000
+
+###########################
+####### MAIN LOOP  ########
+###########################
+
+label MAIN_LOOP
+variable iloop loop ${{Nloops}}
+
+
+##################
+##### RTMs  ######
+##################
+
+variable fixid equal 1
+variable poly equal 1
+label N_POLY_LOOP
+variable i loop ${{N_poly}}
+variable end equal 1
+
+label TELO_POLY_LOOP
+variable j loop 2
+variable y equal random(0,1,${{seed0}})
+variable yy equal 0
+if "${{y}} < ${{RTM_proba}}" then "variable yy equal 1"
+if "${{yy}} == 0" then "jump SELF INCREMENT_VARS"
+
+variable dir_x equal random(-1,1,${{seed0}})
+variable dir_y equal random(-1,1,${{seed0}})
+variable dir_z equal random(-1,1,${{seed0}})
+variable norm_factor equal sqrt(${{dir_x}}^2+${{dir_y}}^2+${{dir_z}}^2)
+variable dir_x_norm equal ${{dir_x}}/${{norm_factor}}
+variable dir_y_norm equal ${{dir_y}}/${{norm_factor}}
+variable dir_z_norm equal ${{dir_z}}/${{norm_factor}}
+variable force_x equal ${{RTM_mag}}*${{dir_x_norm}}
+variable force_y equal ${{RTM_mag}}*${{dir_y_norm}}
+variable force_z equal ${{RTM_mag}}*${{dir_z_norm}}
+
+fix freeze${{fixid}} poly${{poly}}end${{end}} addforce ${{force_x}} ${{force_y}} ${{force_z}}
+
+label INCREMENT_VARS
+variable end equal ${{end}}+1
+variable fixid equal ${{fixid}}+1
+next j
+jump SELF TELO_POLY_LOOP
+
+variable poly equal ${{poly}}+1
+next i
+jump SELF N_POLY_LOOP
+run ${{Loop_size}}
+next iloop
+jump SELF MAIN_LOOP
+"""
+
+    with open(in_path, 'w') as f:
+        f.write(lmp)
+        f.close()
+
+
+
+
