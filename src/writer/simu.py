@@ -69,7 +69,7 @@ compute blist all property/local btype batom1 batom2
             if i % kon1_idx_inc == 0:
                 lmp += f"fix {p}00{i} Pair{p} bond/create 10 {i} {i} ${{R_min1}} 2 prob ${{kon1}} {random.randint(1, 10000)} \n"
             else:
-                lmp += f"fix {p}00{i} Pair{p} bond/create 10 {i} {i} 1 ${{R_min2}} prob ${{kon2}} {random.randint(1, 10000)} \n"
+                lmp += f"fix {p}00{i} Pair{p} bond/create 10 {i} {i} ${{R_min2}} 2 prob ${{kon2}} {random.randint(1, 10000)} \n"
             i += 1
 
     lmp += f"fix 120 all bond/break 10 2 .1 prob ${{koff}} {seed0}\n"

@@ -37,7 +37,7 @@ if __name__ == "__main__":
 
     logger.info(f"Creating polymer with {params['n_poly']} chromosomes")
     logger.info(f"Chromosome sizes: {params['poly_sizes']}")
-    logger.info(f"params['radius']: {params['radius']}")
+    logger.info(f"radius: {params['radius']}")
     logger.info(f"Number of atoms: {n_atoms}")
     logger.info(f"Number of bonds: {n_bonds}")
     logger.info(f"Number of angles: {n_angles}")
@@ -49,9 +49,9 @@ if __name__ == "__main__":
     logger.info(f"Number of loops: {params['n_loops']}")
     logger.info(f"RTM probability: {params['rtm_proba']}")
     logger.info(f"RTM magnitude: {params['rtm_mag']}")
-    logger.info(f"params['kon1']: {params['kon1']}")
-    logger.info(f"params['kon2']: {params['kon2']}")
-    logger.info(f"params['koff']: {params['koff']}")
+    logger.info(f"kon1: {params['kon1']}")
+    logger.info(f"kon2: {params['kon2']}")
+    logger.info(f"koff: {params['koff']}")
 
     atoms_positions = []
     for size in params['poly_sizes']:
