@@ -14,16 +14,16 @@ import log
 
 logger = log.logger
 
-PI = np.pi
-
-cwd = os.getcwd()
-lmp_dir = join(dirname(cwd), 'lammps')
-if not os.path.exists(lmp_dir):
-    os.makedirs(lmp_dir)
+__CWD__ = os.getcwd()
 
 
-if __name__ == "__main__":
-    params = ut.read_yaml('params.yaml')
+def make_polymer(yaml_path: str, lmp_dir: str = ""):
+    if lmp_dir == "":
+        lmp_dir = join(dirname(__CWD__), 'lammps')
+    if not os.path.exists(lmp_dir):
+        os.makedirs(lmp_dir)
+
+    params = ut.read_yaml(yaml_path)
 
     np.random.seed(params['seed'])
     random.seed(params['seed'])
@@ -215,3 +215,9 @@ if __name__ == "__main__":
         n_poly=params['n_poly'],
         poly_sizes=params['poly_sizes']
     )
+
+    logger.info(f"Polymer created in {lmp_dir}")
+
+
+if __name__ == "__main__":
+    make_polymer("polymer.yaml")
