@@ -14,6 +14,7 @@ def write(
     log_path = os.path.join(lmp_dir, f"log.full.{simname}.lammps")
     cfg_path = os.path.join(lmp_dir, f"full.{simname}.traj.cfg")
     blist_path = os.path.join(lmp_dir, "full_bonds_list.txt")
+    flist_path = os.path.join(lmp_dir, "full_forces_list.txt")
 
     lmp = \
         f"""
@@ -26,6 +27,7 @@ def write(
 shell test -e {log_path} && rm {log_path}
 shell test -e {cfg_path} && rm {cfg_path}
 shell test -e {blist_path} && rm {blist_path}
+shell test -e {flist_path} && rm {flist_path}
 
 log {lmp_dir}/log.full.{simname}.lammps
 read_restart {lmp_dir}/{simname}.eq
@@ -53,6 +55,7 @@ fix 1 nottelo nve/limit .25
 compute csym all centro/atom fcc
 compute peratom all pe/atom
 compute blist all property/local btype batom1 batom2
+compute flist all property/atom fx fy fz
 
 ########################
 ### PIONEER CONTACTS ###
@@ -82,11 +85,16 @@ compute blist all property/local btype batom1 batom2
 ####### DUMPING ########
 ########################
 
-dump 9901 all local ${{Dump_every}} {blist_path} index c_blist[1] c_blist[2] c_blist[3]
+
+dump 9901 all custom ${{Dump_every}} {cfg_path} id mass type xs ys zs mol
 dump_modify 9901 append yes
 
-dump 9902 all custom ${{Dump_every}} {cfg_path} id mass type xs ys zs mol
+dump 9902 all local ${{Dump_every}} {blist_path} index c_blist[1] c_blist[2] c_blist[3]
 dump_modify 9902 append yes
+
+dump 9903 all custom ${{Dump_every}} {flist_path} id c_flist[1] c_flist[2] c_flist[3]
+dump_modify 9903 append yes
+
 
 # initial run
 run 1000

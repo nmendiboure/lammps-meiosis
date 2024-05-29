@@ -186,6 +186,7 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
         join(lmp_dir, config_file),
         params['box_factor'],
         params['radius'],
+        params['mass'],
         n_atoms,
         n_bonds,
         n_angles,
@@ -220,4 +221,4 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
 
 
 if __name__ == "__main__":
-    make_polymer("polymer.yaml")
+    make_polymer("params.yaml")

@@ -3,6 +3,7 @@ def write(
         path,
         box_factor,
         radius,
+        mass,
         n_atoms,
         n_bonds,
         n_angles,
@@ -35,7 +36,7 @@ def write(
                                         -radius * box_factor, radius * box_factor))
 
         f.write("\nMasses\n\n")
-        masses = {"%i" % i: 1 for i in range(1, ntype_atoms + 1)}
+        masses = {"%i" % i: mass for i in range(1, ntype_atoms + 1)}
         f.write("\n".join(["         %i          %.2f" % (i, masses["%i" % i]) for i in range(1, ntype_atoms + 1)]))
 
         f.write("\nAtoms\n\n%s\n" % ("".join(atoms)))

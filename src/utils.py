@@ -12,6 +12,7 @@ def random_point_inside_sphere(radius):
     z = r * np.cos(phi)
     return np.array([x, y, z])
 
+
 def random_point_on_cap_sphere(radius, phi_max=np.pi / 6):
     theta = np.random.uniform(0, 2 * np.pi)
     u = np.random.uniform(np.cos(phi_max), 1)

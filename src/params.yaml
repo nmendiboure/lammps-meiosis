@@ -10,6 +10,7 @@ poly_sizes:
   - 50
   - 50
 
+mass: 0.25
 kon1: 0.85
 kon2: 0.01
 rmin1: 1
