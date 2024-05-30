@@ -2,22 +2,24 @@
 def write(
         path: str,
         n_atoms: int,
-        n_poly: int,
-        r_nuc: float,
         n_seed: int,
-        loop_size: int,
-        dump_every: int,
-        n_loops: int,
-        grav: float,
-        rtm_proba: float,
-        rtm_mag: float,
-        r_min1: int,
-        r_min2: int,
-        kon1: float,
-        kon2: float,
-        koff: float,
-        groups: str
+        groups: str,
+        **kwargs
 ):
+
+    n_poly = kwargs["n_poly"]
+    grav = kwargs["grav"]
+    r_nuc = kwargs["radius"]
+    dump_every = kwargs["dump_every"]
+    n_loops = kwargs["n_loops"]
+    loop_size = kwargs["loop_size"]
+    rtm_proba = kwargs["rtm_proba"]
+    rtm_mag = kwargs["rtm_mag"]
+    r_min1 = kwargs["rmin1"]
+    r_min2 = kwargs["rmin2"]
+    kon1 = kwargs["kon1"]
+    kon2 = kwargs["kon2"]
+    koff = kwargs["koff"]
 
     variables = \
         f"""

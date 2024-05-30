@@ -1,14 +1,21 @@
 seed: 1999
 radius: 12.0
-box_factor: 1.1
+box_factor: 1.2
 n_poly: 4
 ntype_bonds: 2
 ntype_angles: 1
+neighbor: 5
+inter_comm: 7.5
+lj_rcut: 1.122462048309373
+lj_sigma: 1.0
+lj_epsilon: 1.0
+temperature: 1.0
+grav: 0.0
 poly_sizes:
-  - 40
-  - 40
   - 50
   - 50
+  - 60
+  - 60
 
 mass: 0.25
 kon1: 0.85
@@ -20,6 +27,6 @@ rtm_proba: 0.25
 rtm_mag: 7.5
 n_loops: 2000
 loop_size: 2000
-dump_every: 2000
+dump_every: 200
 simname: "meiosis"
 mode: "bouquet"

@@ -10,7 +10,7 @@ def write(
         n_poly: int,
         poly_sizes: list,
 ):
-    in_path = f"{lmp_dir}/lmp.in"
+    in_path = f"{lmp_dir}/simu.in"
     log_path = os.path.join(lmp_dir, f"log.full.{simname}.lammps")
     cfg_path = os.path.join(lmp_dir, f"full.{simname}.traj.cfg")
     blist_path = os.path.join(lmp_dir, "full_bonds_list.txt")
@@ -34,26 +34,27 @@ read_restart {lmp_dir}/{simname}.eq
 variable seed0 equal {seed0}
 variable simname index {simname}
 include {lmp_dir}/{variables}
-neighbor 5 bin
-neigh_modify every 2 delay 10 check yes page 100000
-comm_modify cutoff 6.5
+
+neighbor            0.3 bin
+neigh_modify every  2 delay 10 check yes page 100000
+comm_modify cutoff  7.5
 
 fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
-thermo_style custom step temp
-thermo 100000
-timestep 0.01
-velocity nottelo create 1.0 ${{seed3}}
+thermo_style 	custom step pe ke etotal temp press density
+thermo          100000
+thermo_modify 	norm no
+timestep    0.001
+
+velocity all create 1.0 ${{seed3}} dist gaussian
 fix step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
-fix tempa nottelo langevin 1.0 1.0 .1 ${{seed2}} gjf no
-fix temp telo langevin 1.0 1.0 .1 ${{seed6}} gjf no
-fix 1 nottelo nve/limit .25
+fix     1 nottelo langevin  2.5 2.5 .1 ${{seed2}} gjf no
+fix     2 telo langevin     2.5 2.5 .1 ${{seed6}} gjf no
+fix     3 nottelo nve/limit 0.25
 
 ########################
 ####### COMPUTE ########
 ########################
 
-compute csym all centro/atom fcc
-compute peratom all pe/atom
 compute blist all property/local btype batom1 batom2
 compute flist all property/atom fx fy fz
 

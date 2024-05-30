@@ -9,6 +9,8 @@ import writer.calib as wcal
 import writer.interacts as wint
 import writer.simu as wsim
 
+from plot import plot_polymer
+
 import utils as ut
 import log
 
@@ -56,9 +58,9 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
     atoms_positions = []
     for size in params['poly_sizes']:
         if params['mode'] == "bouquet":
-            positions = ut.place_polymer_bouquet(params['radius'] - 0.2, size)
+            positions = ut.place_polymer_bouquet(params['radius'] - 0.5, size)
         else:
-            positions = ut.place_polymer_stick(params['radius'] - 0.2, size)
+            positions = ut.place_polymer_stick(params['radius'] - 0.5, size)
         atoms_positions.extend(positions)
     atoms_positions = np.array(atoms_positions)
     # plot_polymer(atoms_positions, params['poly_sizes'], params['radius'])
@@ -90,23 +92,26 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
             a_counter += 1
 
     # Adding SPB like particle that will be bonded to the telomeres with 'fictive spring'
-    spb_pos = [0, 0, params['radius']]
-    spb_id = sum(params['poly_sizes']) + 1
-    atoms_positions = np.vstack((atoms_positions, spb_pos))
-    n_atoms += 1
-    ntype_atoms += 1
-    ntype_bonds += 1
-    additional_pole_bonds = 2 * params['n_poly']
-    n_bonds += additional_pole_bonds
-    atoms_id.append(spb_id)
-    atoms_molecules.append(params['n_poly'] + 1)
-    atoms_typeid.append(ntype_atoms)
+    additional_pole_bonds = 0
+    spb_pos = [0, 0, 0]
+    spb_id = 0
+    if params['mode'] == "bouquet":
+        spb_pos = [0, 0, params['radius'] - 0.5]
+        spb_id = sum(params['poly_sizes']) + 1
+        atoms_positions = np.vstack((atoms_positions, spb_pos))
+        n_atoms += 1
+        ntype_atoms += 1
+        ntype_bonds += 1
+        additional_pole_bonds = 2 * params['n_poly']
+        n_bonds += additional_pole_bonds
+        atoms_id.append(spb_id)
+        atoms_molecules.append(params['n_poly'] + 1)
+        atoms_typeid.append(ntype_atoms)
 
-    for s, e in zip(start_indices, end_indices):
-        bonds_groups = np.vstack((bonds_groups, [s, spb_id]))
-        bonds_groups = np.vstack((bonds_groups, [e, spb_id]))
+        for s, e in zip(start_indices, end_indices):
+            bonds_groups = np.vstack((bonds_groups, [s, spb_id]))
+            bonds_groups = np.vstack((bonds_groups, [e, spb_id]))
 
-    init_file = './lammps/polymer.txt'
     atoms, bonds, angles = [], [], []
     for i, (pos, id_, type_, mol) in enumerate(zip(atoms_positions, atoms_id, atoms_typeid, atoms_molecules)):
         atoms.append("%8i %8i %8i %8.3f %8.3f %8.3f\n" % (id_, mol, type_, pos[0], pos[1], pos[2]))
@@ -127,12 +132,13 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
         middles.append([s + (e - s) // 4, s + 3 * (e - s) // 4])
 
     groups = ""
-    groups += f"""group pole id {spb_id}\n"""
     groups += f"""group telo id {" ".join([f"{i}" for i in telo])}\n"""
     groups += f"""group cen id {" ".join([f"{i}" for i in cen])}\n"""
     groups += f"""group middle id {" ".join([f"{i[0]}:{i[1]}" for i in middles])}\n"""
     groups += f"""group nottelo id {" ".join([f"{i[0]}:{i[1]}" for i in nottelo])}\n"""
-    groups += f"""group allbutpole id {f"{atoms_id[0]}:{atoms_id[-2]}"}\n"""
+    if params['mode'] == "bouquet":
+        groups += f"""group pole id {spb_id}\n"""
+        groups += f"""group allbutpole id {f"{atoms_id[0]}:{atoms_id[-2]}"}\n"""
 
     p = 0
     for i in range(0, params['n_poly'], 2):
@@ -160,27 +166,12 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
     wvar.write(
         path=join(lmp_dir, variable_file),
         n_atoms=n_atoms,
-        n_poly=params['n_poly'],
-        r_nuc=params['radius'],
         n_seed=10,
-        loop_size=params['loop_size'],
-        dump_every=params['dump_every'],
-        n_loops=params['n_loops'],
-        grav=0.0,
-        rtm_mag=params['rtm_mag'],
-        rtm_proba=params['rtm_proba'],
-        r_min1=params['rmin1'],
-        r_min2=params['rmin2'],
-        kon1=params['kon1'],
-        kon2=params['kon2'],
-        koff=params['koff'],
-        groups=groups
+        groups=groups,
+        **params
     )
 
-    wint.write(
-        path=join(lmp_dir, interact_file),
-        mode=params['mode']
-    )
+    wint.write(path=join(lmp_dir, interact_file), **params)
 
     wcon.write(
         join(lmp_dir, config_file),
@@ -200,12 +191,10 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
 
     wcal.write(
         path=join(lmp_dir, calib_file),
-        mode=params['mode'],
-        seed0=params['seed'],
-        simname="meiosis",
         config=config_file,
         variables=variable_file,
-        interactions=interact_file
+        interactions=interact_file,
+        **params
     )
 
     wsim.write(
