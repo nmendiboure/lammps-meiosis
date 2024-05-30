@@ -163,14 +163,7 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
     #########
     """
 
-    wvar.write(
-        path=join(lmp_dir, variable_file),
-        n_atoms=n_atoms,
-        n_seed=10,
-        groups=groups,
-        **params
-    )
-
+    wvar.write(path=join(lmp_dir, variable_file), n_atoms=n_atoms, n_seed=10, groups=groups, **params)
     wint.write(path=join(lmp_dir, interact_file), **params)
 
     wcon.write(
@@ -197,14 +190,7 @@ def make_polymer(yaml_path: str, lmp_dir: str = ""):
         **params
     )
 
-    wsim.write(
-        lmp_dir=lmp_dir,
-        seed0=params['seed'],
-        simname="meiosis",
-        variables=variable_file,
-        n_poly=params['n_poly'],
-        poly_sizes=params['poly_sizes']
-    )
+    wsim.write(lmp_dir=lmp_dir, variables=variable_file, **params)
 
     logger.info(f"Polymer created in {lmp_dir}")
 

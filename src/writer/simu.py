@@ -4,13 +4,16 @@ import random
 
 def write(
         lmp_dir: str,
-        seed0: int,
-        simname: str,
         variables: str,
-        n_poly: int,
-        poly_sizes: list,
+        **kwargs
 ):
     in_path = f"{lmp_dir}/simu.in"
+    simname = kwargs["simname"]
+    seed0 = kwargs["seed"]
+    n_poly = kwargs["n_poly"]
+    poly_sizes = kwargs["poly_sizes"]
+    T = kwargs["temperature"]
+
     log_path = os.path.join(lmp_dir, f"log.full.{simname}.lammps")
     cfg_path = os.path.join(lmp_dir, f"full.{simname}.traj.cfg")
     blist_path = os.path.join(lmp_dir, "full_bonds_list.txt")
@@ -35,9 +38,9 @@ variable seed0 equal {seed0}
 variable simname index {simname}
 include {lmp_dir}/{variables}
 
-neighbor            0.3 bin
+neighbor            {kwargs["neighbor"]} bin
 neigh_modify every  2 delay 10 check yes page 100000
-comm_modify cutoff  7.5
+comm_modify cutoff  {kwargs["inter_comm"]}
 
 fix wallsphere all indent 100.0 sphere 0.0 0.0 0.0 ${{R_nuc}} side in
 thermo_style 	custom step pe ke etotal temp press density
@@ -45,10 +48,10 @@ thermo          100000
 thermo_modify 	norm no
 timestep    0.001
 
-velocity all create 1.0 ${{seed3}} dist gaussian
+velocity all create {T} ${{seed3}} dist gaussian
 fix step telo nve/manifold/rattle 1e-4 100 sphere ${{R_nuc}}
-fix     1 nottelo langevin  2.5 2.5 .1 ${{seed2}} gjf no
-fix     2 telo langevin     2.5 2.5 .1 ${{seed6}} gjf no
+fix     1 nottelo langevin  {T} {T} .1 ${{seed2}} gjf no
+fix     2 telo langevin     {T} {T} .1 ${{seed6}} gjf no
 fix     3 nottelo nve/limit 0.25
 
 ########################
